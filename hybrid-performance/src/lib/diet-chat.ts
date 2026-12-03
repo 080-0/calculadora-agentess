@@ -3,7 +3,9 @@ import { norm, parseMealText, sumItems, type ParsedItem } from './nutrition';
 
 /** Resposta do assistente de calorias. Tudo é calculado no aparelho, sem enviar dados a serviços externos. */
 export type ChatReply =
-  | { kind: 'meal'; items: ParsedItem[]; unknown: string[]; total: ReturnType<typeof sumItems>; mealName: string }
+  | { kind: 'meal'; items: ParsedItem[]; unknown: string[]; total: ReturnType<typeof sumItems>; mealName: string; source?: 'local' | 'ia'; comment?: string }
+  | { kind: 'error'; text: string }
+  | { kind: 'setup'; reason: 'photo' | 'text' }
   | { kind: 'summary' }
   | { kind: 'help' }
   | { kind: 'empty' };
@@ -41,7 +43,15 @@ export function answer(text: string, foods: Food[], time: string): ChatReply {
   const items = parsed.filter((p) => p.matched);
   const unknown = parsed.filter((p) => !p.matched).map((p) => p.name);
   if (!items.length && !unknown.length) return { kind: 'empty' };
-  return { kind: 'meal', items, unknown, total: sumItems(items), mealName: guessMealName(text, time) };
+  return { kind: 'meal', items, unknown, total: sumItems(items), mealName: guessMealName(text, time), source: 'local' };
+}
+
+/** A base local não resolveu tudo → vale a pena perguntar à IA (se configurada). */
+export const needsAi = (r: ChatReply) => r.kind === 'empty' || (r.kind === 'meal' && r.unknown.length > 0);
+
+/** Monta a resposta a partir dos itens devolvidos pela IA. */
+export function aiReply(items: ParsedItem[], comment: string, text: string, time: string): ChatReply {
+  return { kind: 'meal', items, unknown: [], total: sumItems(items), mealName: guessMealName(text, time), source: 'ia', comment };
 }
 
 /** Remove os campos auxiliares do parser antes de salvar. */
