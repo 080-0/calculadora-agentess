@@ -137,3 +137,32 @@ export async function addNewSeedFoods() {
   await setMeta('foodSeedVersion', FOOD_SEED_VERSION);
   return missing.length;
 }
+
+/**
+ * Atalhos de refeições (uma vez por aparelho; ids fixos para não duplicar na sincronização).
+ * Vêm das refeições do plano + combinações regionais. Tudo editável/excluível pelo usuário.
+ */
+export async function seedShortcuts(parse: (text: string) => T.FoodItem[]) {
+  if (await getMeta<boolean>('shortcutsSeeded', false)) return 0;
+  const existing = await db.mealShortcuts.count();
+  const plan = await db.dietMeals.orderBy('order').toArray();
+  const rename: Record<string, string> = { 'Almoço (empresa)': 'Almoço na empresa', 'Lanche da tarde': 'Lanche com True Vegan', 'Jantar': 'Jantar habitual' };
+  const rows: { key: string; name: string; items: T.FoodItem[] }[] = plan
+    .filter((m) => m.items.length)
+    .map((m) => ({ key: norm(m.name).replace(/[^a-z]+/g, '-'), name: rename[m.name] ?? m.name, items: m.items }));
+  for (const [key, name, text] of [
+    ['churrasquinho', 'Churrasquinho habitual', '1 espetinho de carne, 1 espetinho de coxinha da asa, 4 colheres de baião de dois'],
+    ['pratinho', 'Pratinho', '1 pratinho misto'],
+    ['acai', 'Açaí', '1 açaí com paçoca'],
+    ['pos-treino', 'Pós-treino', '1 dose de True Vegan'],
+  ]) {
+    const items = parse(text);
+    if (items.length) rows.push({ key, name, items });
+  }
+  if (!existing) {
+    await db.mealShortcuts.bulkPut(rows.map((r, order) => ({ id: `sc:${r.key}`, ...stamp(), name: r.name, items: r.items, order })));
+  }
+  await setMeta('shortcutsSeeded', true);
+  return existing ? 0 : rows.length;
+}
+const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();

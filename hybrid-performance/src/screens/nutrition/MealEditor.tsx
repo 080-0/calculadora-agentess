@@ -3,7 +3,9 @@ import { Search, Type, ScanLine, Camera, Barcode, X, Plus, Loader2, AlertTriangl
 import { useApp } from '../../app-context';
 import { Sheet, Field, Input, NumInput, Button, Segmented, IconButton, Badge, Card, cx } from '../../components/ui';
 import type { FoodItem, MealLog, Food } from '../../db/types';
-import { itemFromFood, sumItems, scaleItem, parseMealText, parseNutritionLabel, norm, type ParsedItem } from '../../lib/nutrition';
+import { itemFromFood, sumItems, scaleItem, parseNutritionLabel, norm } from '../../lib/nutrition';
+import { parseMealText, toFoodItems, buildIndex, type ParsedItem } from '../../lib/interpreter';
+import { mergeFoods } from '../../db/catalog';
 import { db, save, remove } from '../../db/db';
 import { ocrImage } from '../../lib/ocr';
 import { fmtNum, nowTime } from '../../lib/date';
@@ -55,8 +57,8 @@ export function FoodAdder({ onAdd }: { onAdd: (items: FoodItem[]) => void }) {
       {mode === 'photo' && (
         <Card className="!bg-card2 text-sm space-y-2">
           <div className="flex items-center gap-2 font-semibold"><AlertTriangle size={16} className="text-warn" />Reconhecimento de pratos por foto</div>
-          <p className="text-mute">A leitura de fotos fica no <b>Assistente de calorias</b> (Nutrição › Diário): toque no ícone da câmera do chat. Na primeira vez, ative a IA pelo ⚙️ do assistente com sua chave da Anthropic.</p>
-          <p className="text-mute">Sem IA, descreva o prato em texto (ícone “T”) ou busque os alimentos na base.</p>
+          <p className="text-mute">O app não identifica pratos pela imagem: os modelos gratuitos que rodam no iPhone não reconhecem comida brasileira com segurança. No <b>Assistente de calorias</b> (câmera do chat) você anexa a foto ao registro e escolhe os alimentos com poucos toques.</p>
+          <p className="text-mute">Também dá para descrever o prato em texto (ícone “T”), buscar na base ou importar a análise de outro assistente (ícone 📋 do chat).</p>
         </Card>
       )}
     </div>
@@ -73,9 +75,14 @@ function SearchAdd({ onAdd }: { onAdd: (i: FoodItem[]) => void }) {
   const search = async (v: string) => {
     setQ(v);
     if (!v.trim()) return setFoods([]);
-    const all = await db.foods.toArray();
-    const n = norm(v);
-    setFoods(all.filter((f) => norm(f.name).includes(n) || f.aliases?.some((a) => norm(a).includes(n))).slice(0, 12));
+    // base do app + pessoais + TACO + regional; primeiro quem contém o texto, depois a busca aproximada
+    const all = mergeFoods(await db.foods.toArray());
+    const n = norm(v).trim();
+    const rank = (f: Food) => (f.personal ? 0 : f.catalog === 'regional' ? 1 : f.catalog === 'taco' ? 3 : 2);
+    const direct = all.filter((f) => norm(f.name).includes(n) || f.aliases?.some((a) => norm(a).includes(n)))
+      .sort((a, b) => rank(a) - rank(b) || a.name.length - b.name.length);
+    const fuzzy = n.length >= 3 ? buildIndex(all).fuse.search(n, { limit: 10 }).map((r) => r.item.f) : [];
+    setFoods([...new Set([...direct, ...fuzzy])].slice(0, 15));
   };
   if (custom) return (
     <div className="space-y-2">
@@ -106,7 +113,7 @@ function SearchAdd({ onAdd }: { onAdd: (i: FoodItem[]) => void }) {
         <div className="max-h-64 overflow-y-auto divide-y divide-line/50">
           {foods.map((f) => (
             <button key={f.id} className="w-full text-left py-2" onClick={() => { setSel(f); setGrams(f.unitGrams && f.unitGrams >= 20 ? f.unitGrams : 100); }}>
-              <div className="text-sm">{f.name}</div><div className="text-xs text-mute">{f.kcal} kcal · P {f.p} g /100 g</div>
+              <div className="text-sm">{f.name}</div><div className="text-xs text-mute">{f.kcal} kcal · P {f.p} g /100 g{f.personal ? ' · minha referência' : f.catalog === 'taco' ? ' · TACO' : f.catalog === 'regional' ? ' · regional' : ''}</div>
             </button>
           ))}
           {q && <button className="w-full text-left py-2 text-sm text-accent" onClick={() => { setCustom(true); setCf({ ...cf, name: q }); }}>+ Cadastrar “{q}” manualmente</button>}
@@ -122,17 +129,18 @@ function TextAdd({ onAdd }: { onAdd: (i: FoodItem[]) => void }) {
   return (
     <div className="space-y-2">
       <textarea className="field min-h-20" placeholder="Ex.: Hoje almocei 200 g de arroz, dois pedaços pequenos de frango e cenoura." value={text} onChange={(e) => setText(e.target.value)} />
-      <Button className="w-full" onClick={async () => setParsed(parseMealText(text, await db.foods.toArray()))} disabled={!text.trim()}>Interpretar</Button>
+      <Button className="w-full" onClick={async () => setParsed(parseMealText(text, mergeFoods(await db.foods.toArray())))} disabled={!text.trim()}>Interpretar</Button>
       {parsed && (
         <div className="space-y-2">
           <div className="text-xs text-warn flex gap-1"><AlertTriangle size={14} className="shrink-0" />Sugestão automática com valores ESTIMADOS. Confira e ajuste antes de confirmar.</div>
+          {parsed.some((p) => !p.matched) && <div className="text-xs text-bad">Itens não encontrados ficam de fora: cadastre-os pela busca (lupa) para não perder as calorias.</div>}
           {parsed.map((p, i) => (
             <div key={i} className="rounded-xl bg-card2 p-2.5 text-sm">
               <div className="flex justify-between gap-2"><b className="truncate">{p.name}</b><Badge color={p.confidence === 'alta' ? 'var(--ok)' : p.confidence === 'média' ? 'var(--warn)' : 'var(--bad)'}>confiança {p.confidence}</Badge></div>
-              {p.matched ? <div className="text-xs text-mute tabular">{p.grams} g · {p.kcal} kcal · P {p.p} g — {p.note}</div> : <div className="text-xs text-bad">{p.note}</div>}
+              {p.included ? <div className="text-xs text-mute">{p.note}</div> : p.matched ? <div className="text-xs text-mute tabular">{p.grams} g · {p.kcal} kcal · P {p.p} g — {p.note}</div> : <div className="text-xs text-bad">{p.note}</div>}
             </div>
           ))}
-          <Button variant="primary" className="w-full" disabled={!parsed.some((p) => p.matched)} onClick={() => { onAdd(parsed.filter((p) => p.matched).map(({ matched: _m, raw: _r, confidence: _c, ...it }) => it)); setParsed(null); setText(''); }}>Confirmar itens reconhecidos</Button>
+          <Button variant="primary" className="w-full" disabled={!parsed.some((p) => p.matched)} onClick={() => { onAdd(toFoodItems(parsed)); setParsed(null); setText(''); }}>Confirmar itens reconhecidos</Button>
         </div>
       )}
     </div>

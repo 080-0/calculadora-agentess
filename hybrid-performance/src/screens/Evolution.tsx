@@ -77,7 +77,8 @@ function Body({ R }: RP) {
   const [period, setPeriod] = useState<'manhã' | 'noite' | 'ambos'>('manhã');
   const [compare, setCompare] = useState(false);
   const logs = inR(d.body, R);
-  const photos = useLiveQuery(() => db.photos.orderBy('date').toArray(), []);
+  // fotos de refeições (anexadas no assistente de calorias) não entram na evolução corporal
+  const photos = useLiveQuery(async () => (await db.photos.orderBy('date').toArray()).filter((p) => p.pose !== 'Refeição'), []);
   const latest = (k: keyof BodyLog) => [...d.body].reverse().find((b) => b[k] != null)?.[k] as number | undefined;
   const series = (k: keyof BodyLog) => logs.filter((b) => b[k] != null && (k !== 'abdomen' || period === 'ambos' || b.period === period)).map((b) => ({ x: b.date, y: b[k] as number, label: `${fmtDate(b.date)} · ${b.period}` }));
   const abdDiff = d.body.filter((b) => b.abdomen != null);
