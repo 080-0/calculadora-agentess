@@ -174,7 +174,26 @@ export interface Food extends Base {
   tags?: string[];
   barcode?: string;
   custom?: boolean;
+  /** de onde vêm os valores (ex.: "TACO: arroz tipo 1 cozido", "receita estimada…") */
+  source?: string;
+  /** peso de 1 colher cheia (g) por tipo de colher */
+  spoon?: { sopa?: number; servir?: number; cha?: number; sobremesa?: number };
+  /** o que o prato já inclui (ex.: pratinho inclui arroz, farofa e vinagrete) */
+  includes?: string[];
+  /** palavra herdada por itens seguintes ("1 espeto de frango, 1 de carne") */
+  head?: string;
+  /** referência pessoal ("meu espetinho de carne"): tem prioridade sobre a base */
+  personal?: boolean;
+  ingredients?: string;
+  prep?: string;
+  photoId?: string | null;
+  /** histórico de correções feitas pelo usuário */
+  corrections?: string[];
+  /** catálogo embutido (não fica no banco): 'taco' ou 'regional' */
+  catalog?: 'taco' | 'regional';
 }
+/** Atalho de refeição frequente (ex.: "Churrasquinho habitual"). */
+export interface MealShortcut extends Base { name: string; items: FoodItem[]; order: number; icon?: string }
 export interface MealLog extends Base {
   date: string;
   time: string;
@@ -183,8 +202,10 @@ export interface MealLog extends Base {
   items: FoodItem[];
   /** true = idêntico ao planejado; false = alterado/fora do plano */
   asPlanned: boolean;
-  source: 'plan' | 'manual' | 'text' | 'label' | 'barcode';
+  source: 'plan' | 'manual' | 'text' | 'label' | 'barcode' | 'shortcut' | 'import' | 'photo';
   notes?: string;
+  /** foto opcional da refeição (registro na tabela photos, pose "Refeição") */
+  photoId?: string | null;
 }
 export interface WaterLog extends Base { date: string; ml: number; time: string }
 export interface GutLog extends Base {

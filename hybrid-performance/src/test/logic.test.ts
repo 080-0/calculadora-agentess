@@ -2,8 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { plannedForDate, dayStatus, doneForDate } from '../lib/plan';
 import { parseDuration, fmtPace, weekStart, addDays } from '../lib/date';
 import { paceOf, raceRecords } from '../lib/sports';
-import { parseMealText, parseNutritionLabel } from '../lib/nutrition';
-import { answer, guessMealName } from '../lib/diet-chat';
+import { parseNutritionLabel } from '../lib/nutrition';
+import { parseMealText } from '../lib/interpreter';
+import { answer, guessMealName, totalOf } from '../lib/diet-chat';
 import { computeReadiness } from '../lib/readiness';
 import { parseGPX, parseTCX, parseCSV, parseActivityText, parseFIT } from '../lib/importers';
 import { FOOD_SEED } from '../db/foods';
@@ -95,13 +96,13 @@ describe('nutrição', () => {
   it('assistente de calorias responde refeição, resumo e ajuda', () => {
     const r = answer('Almocei 3 colheres de arroz e 100 g de frango', foods, '12:30');
     expect(r.kind).toBe('meal');
-    if (r.kind === 'meal') { expect(r.total.kcal).toBe(255); expect(r.mealName).toBe('Almoço'); expect(r.unknown).toEqual([]); }
+    if (r.kind === 'meal') { expect(totalOf(r.items).kcal).toBe(255); expect(r.mealName).toBe('Almoço'); expect(r.items.every((i) => i.matched)).toBe(true); }
     const q = answer('quantas calorias tem 2 ovos?', foods, '08:00');
     expect(q.kind === 'meal' && q.items.map((i) => i.grams)).toEqual([100]);
     expect(answer('quanto falta hoje?', foods, '10:00').kind).toBe('summary');
     expect(answer('oi', foods, '10:00').kind).toBe('help');
     const u = answer('comi 100 g de jaca', foods, '16:00');
-    expect(u.kind === 'meal' && u.unknown).toEqual(['jaca']);
+    expect(u.kind === 'meal' && u.items.filter((i) => !i.matched).map((i) => i.name)).toEqual(['jaca']);
     expect(guessMealName('2 ovos', '07:10')).toBe('Café da manhã');
   });
   it('reconhece alimentos do dia a dia, nomes compostos e erros de digitação', () => {

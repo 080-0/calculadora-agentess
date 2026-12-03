@@ -128,7 +128,7 @@ export default function Diet() {
         const t = sumItems(l.items);
         return (
           <Card key={l.id} className="!p-3" onClick={() => setEdit(l)}>
-            <div className="flex justify-between"><span className="font-semibold text-sm">{l.time} · {l.name}</span><span className="text-sm tabular">{fmtNum(t.kcal)} kcal</span></div>
+            <div className="flex justify-between"><span className="font-semibold text-sm">{l.time} · {l.name}{l.photoId ? ' 📷' : ''}</span><span className="text-sm tabular">{fmtNum(t.kcal)} kcal</span></div>
             <div className="text-xs text-mute truncate">{l.items.map((i) => i.name).join(', ')} · P {fmtNum(t.p)} g</div>
           </Card>
         );

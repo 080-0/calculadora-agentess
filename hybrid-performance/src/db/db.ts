@@ -20,6 +20,7 @@ export class HybridDB extends Dexie {
   photos!: Table<T.Photo, string>;
   checkins!: Table<T.Checkin, string>;
   sports!: Table<T.CustomSport, string>;
+  mealShortcuts!: Table<T.MealShortcut, string>;
   tombstones!: Table<T.Tombstone, string>;
   meta!: Table<T.Meta, string>;
 
@@ -47,12 +48,14 @@ export class HybridDB extends Dexie {
       tombstones: 'id, table',
       meta: 'key',
     });
+    // v2: atalhos de refeições frequentes (os dados existentes são mantidos)
+    this.version(2).stores({ mealShortcuts: 'id, order, updatedAt, sync' });
   }
 }
 
 export const DATA_TABLES = [
   'profile', 'exercises', 'templates', 'planSlots', 'planOverrides', 'workouts', 'activities', 'shoes',
-  'dietMeals', 'foods', 'mealLogs', 'water', 'gut', 'fasts', 'body', 'photos', 'checkins', 'sports',
+  'dietMeals', 'foods', 'mealLogs', 'water', 'gut', 'fasts', 'body', 'photos', 'checkins', 'sports', 'mealShortcuts',
 ] as const;
 export type DataTable = (typeof DATA_TABLES)[number];
 

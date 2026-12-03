@@ -39,7 +39,8 @@ hybrid-performance/
    │  ├─ types.ts             # modelo de dados (id único, createdAt, updatedAt, sync)
    │  ├─ db.ts                # Dexie/IndexedDB, save()/remove() com tombstones p/ sincronização
    │  ├─ seed.ts              # perfil, treinos A–D, planejamento semanal e dieta iniciais
-   │  └─ foods.ts             # base de alimentos (valores aproximados por 100 g)
+   │  ├─ foods.ts             # base de alimentos do app (valores aproximados por 100 g)
+   │  └─ catalog/             # catálogo embutido: TACO 4ª ed. completa + base regional Nordeste/Ceará (receitas calculadas)
    ├─ lib/
    │  ├─ progression.ts       # dupla progressão, estagnação, comparação com sessão anterior
    │  ├─ strength.ts          # volume, 1RM estimado (Epley), recordes, histórico
@@ -47,9 +48,9 @@ hybrid-performance/
    │  ├─ sports.ts            # pace, velocidade, calorias estimadas, recordes 5k/10k/21k
    │  ├─ importers.ts         # GPX, TCX, FIT (leitor próprio), CSV e texto de prints (OCR)
    │  ├─ ocr.ts               # Tesseract.js (OCR no próprio aparelho)
-   │  ├─ nutrition.ts         # interpretação de linguagem natural (colheres por alimento), leitura de rótulos, somatórios
-   │  ├─ diet-chat.ts         # respostas do assistente de calorias (refeição, saldo do dia, ajuda)
-   │  ├─ ai.ts                # IA opcional (Claude): foto do prato e frases fora da base
+   │  ├─ nutrition.ts         # leitura de rótulos, somatórios
+   │  ├─ interpreter.ts       # interpretador local: sinônimos, digitação, contexto ("1 de carne"), medidas caseiras, pratos compostos
+   │  ├─ diet-chat.ts         # assistente de calorias: correções conversando, importar análise, memória pessoal
    │  ├─ readiness.ts         # prontidão/recuperação a partir do check-in
    │  ├─ report.ts            # relatório semanal inteligente
    │  ├─ achievements.ts      # conquistas
@@ -131,7 +132,8 @@ Nenhuma integração é simulada. Requisitos reais:
 - **Garmin Connect / TrainingPeaks**: APIs restritas a parceiros aprovados, OAuth e backend. Alternativa: exportar FIT/GPX/TCX/CSV ou enviar print.
 - **Strava**: OAuth 2.0 com *client secret* guardado em backend (ex.: Supabase Edge Function). Alternativa: GPX/TCX/CSV.
 - **Apple Health / Apple Watch**: HealthKit só é acessível por app nativo iOS. Alternativa: exportações/prints.
-- **Foto do prato (IA)**: no Assistente de calorias, o ícone da câmera envia a foto ao Claude (Anthropic), que separa os alimentos e estima as porções; os valores vêm da base local quando o alimento existe. A IA também entra quando uma frase tem alimentos fora da base. Requer uma chave de API própria (console.anthropic.com), colada no ⚙️ do assistente: ela fica só no `localStorage` do aparelho (fora do backup e da sincronização) e a chamada sai direto do navegador (`src/lib/ai.ts`). Para não guardar a chave no aparelho, o ponto de extensão é trocar `analyzeMeal` por uma Supabase Edge Function.
+- **Assistente de calorias (sem custo)**: tudo roda no aparelho, offline, sem API paga. Base: TACO 4ª ed. (NEPA/UNICAMP, via raulfdm/taco-api, MIT) + base regional com receitas calculadas a partir da TACO (o campo `source` de cada item diz de onde vem o valor; carne de sol, queijo coalho, nata e calabresa não existem na TACO e usam aproximações declaradas). Correções conversando atualizam a mesma refeição. Referências pessoais e atalhos ficam no banco (`foods` com `personal: true` e `mealShortcuts`), entram no backup e na sincronização.
+- **Foto do prato**: a foto é anexada ao registro (tabela `photos`, pose “Refeição”, ~800 px) e o usuário escolhe os alimentos com poucos toques. Não há reconhecimento automático: modelos gratuitos que rodam no Safari/iPhone (Food-101 e afins) não cobrem pratos brasileiros com segurança. Para análise por IA sem custo para o app, use “Importar análise nutricional”: o app copia um prompt padronizado, o usuário cola no assistente que já usa e cola a resposta de volta (JSON, tabela ou lista).
 
 O ponto de extensão é `src/lib/importers.ts` (todo importador devolve `ImportedActivity` revisada antes de salvar) e
 `src/lib/sync.ts` (dados já estruturados por usuário no Supabase, prontos para Edge Functions de integração).
