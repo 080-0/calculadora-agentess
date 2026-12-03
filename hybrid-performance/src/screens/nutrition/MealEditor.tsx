@@ -55,8 +55,8 @@ export function FoodAdder({ onAdd }: { onAdd: (items: FoodItem[]) => void }) {
       {mode === 'photo' && (
         <Card className="!bg-card2 text-sm space-y-2">
           <div className="flex items-center gap-2 font-semibold"><AlertTriangle size={16} className="text-warn" />Reconhecimento de pratos por foto</div>
-          <p className="text-mute">Identificar alimentos e porções a partir de uma foto exige um serviço de visão computacional com IA (API paga e um backend para proteger a chave). Essa integração não está configurada, então o app <b>não</b> inventa valores.</p>
-          <p className="text-mute">Alternativas imediatas: descreva o prato em texto (ícone “T”), que o app interpreta e estima, ou busque os alimentos na base. Veja o README para integrar um serviço de visão futuramente.</p>
+          <p className="text-mute">A leitura de fotos fica no <b>Assistente de calorias</b> (Nutrição › Diário): toque no ícone da câmera do chat. Na primeira vez, ative a IA pelo ⚙️ do assistente com sua chave da Anthropic.</p>
+          <p className="text-mute">Sem IA, descreva o prato em texto (ícone “T”) ou busque os alimentos na base.</p>
         </Card>
       )}
     </div>

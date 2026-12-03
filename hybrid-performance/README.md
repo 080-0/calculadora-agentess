@@ -49,6 +49,7 @@ hybrid-performance/
    │  ├─ ocr.ts               # Tesseract.js (OCR no próprio aparelho)
    │  ├─ nutrition.ts         # interpretação de linguagem natural (colheres por alimento), leitura de rótulos, somatórios
    │  ├─ diet-chat.ts         # respostas do assistente de calorias (refeição, saldo do dia, ajuda)
+   │  ├─ ai.ts                # IA opcional (Claude): foto do prato e frases fora da base
    │  ├─ readiness.ts         # prontidão/recuperação a partir do check-in
    │  ├─ report.ts            # relatório semanal inteligente
    │  ├─ achievements.ts      # conquistas
@@ -130,7 +131,7 @@ Nenhuma integração é simulada. Requisitos reais:
 - **Garmin Connect / TrainingPeaks**: APIs restritas a parceiros aprovados, OAuth e backend. Alternativa: exportar FIT/GPX/TCX/CSV ou enviar print.
 - **Strava**: OAuth 2.0 com *client secret* guardado em backend (ex.: Supabase Edge Function). Alternativa: GPX/TCX/CSV.
 - **Apple Health / Apple Watch**: HealthKit só é acessível por app nativo iOS. Alternativa: exportações/prints.
-- **Foto do prato**: requer serviço de visão computacional com IA via backend (para não expor chaves). O app não estima pratos por foto sem esse serviço; use texto ou busca.
+- **Foto do prato (IA)**: no Assistente de calorias, o ícone da câmera envia a foto ao Claude (Anthropic), que separa os alimentos e estima as porções; os valores vêm da base local quando o alimento existe. A IA também entra quando uma frase tem alimentos fora da base. Requer uma chave de API própria (console.anthropic.com), colada no ⚙️ do assistente: ela fica só no `localStorage` do aparelho (fora do backup e da sincronização) e a chamada sai direto do navegador (`src/lib/ai.ts`). Para não guardar a chave no aparelho, o ponto de extensão é trocar `analyzeMeal` por uma Supabase Edge Function.
 
 O ponto de extensão é `src/lib/importers.ts` (todo importador devolve `ImportedActivity` revisada antes de salvar) e
 `src/lib/sync.ts` (dados já estruturados por usuário no Supabase, prontos para Edge Functions de integração).

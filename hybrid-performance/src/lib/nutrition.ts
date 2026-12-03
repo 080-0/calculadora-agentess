@@ -46,7 +46,14 @@ const UNITS: { re: RegExp; g: number | null; label: string; spoon?: SpoonKind }[
   { re: /^(unidades?|un)\b/, g: null, label: 'unidade' },
   { re: /^(files?|bifes?)\b/, g: null, label: 'filé' },
   { re: /^(scoops?|doses?|medidas?)\b/, g: null, label: 'dose' },
-  { re: /^(potes?|latas?|saches?|garrafas?)\b/, g: null, label: 'unidade' },
+  { re: /^(potes?)\b/, g: null, label: 'pote' },
+  { re: /^(latas?|latinhas?)\b/, g: null, label: 'lata' },
+  { re: /^(saches?)\b/, g: null, label: 'sachê' },
+  { re: /^(garrafas?|long necks?)\b/, g: null, label: 'garrafa' },
+  { re: /^(tacas?)\b/, g: null, label: 'taça' },
+  { re: /^(bolas?)\b/, g: null, label: 'bola' },
+  { re: /^(tigelas?)\b/, g: null, label: 'tigela' },
+  { re: /^(porc(ao|oes))\b/, g: null, label: 'porção' },
   { re: /^(pratos?)\b/, g: null, label: 'prato' },
 ];
 /**
@@ -96,6 +103,19 @@ const SPOON_BY_FOOD: Record<string, Partial<Record<SpoonKind, number>>> = {
   'iogurte natural zero lactose': { sopa: 20 },
   'queijo cottage': { sopa: 25 },
   'cebola': { sopa: 15 },
+  'milho verde': { sopa: 20, servir: 45 },
+  'beterraba cozida': { sopa: 20, servir: 45 },
+  'abobora cozida': { sopa: 30, servir: 60 },
+  'chuchu cozido': { sopa: 25, servir: 50 },
+  'couve refogada': { sopa: 20, servir: 40 },
+  'doce de leite': { sopa: 20, cha: 7, sobremesa: 12 },
+  'creme de avela': { sopa: 20, cha: 7, sobremesa: 12 },
+  'estrogonofe de frango': { sopa: 25, servir: 60 },
+  'feijoada': { sopa: 20, servir: 60 },
+  'acai na tigela': { sopa: 20 },
+  'sorvete': { sopa: 20 },
+  'leite com achocolatado': { sopa: 20 },
+  'mingau de aveia': { sopa: 20 },
 };
 /** Fator para colher rasa/cheia/generosa. */
 const SPOON_FILL: [RegExp, number, string][] = [
@@ -120,6 +140,32 @@ function plural(label: string, q: number) {
 }
 /** Singular aproximado em português ("pães de queijo" → "pao de queijo", "ovos" → "ovo"). */
 const singular = (t: string) => t.split(' ').map((w) => (w.length <= 3 ? w : w.replace(/(oes|aes)$/, 'ao').replace(/ns$/, 'm').replace(/([^s])s$/, '$1'))).join(' ');
+/** Distância de edição (Levenshtein) — tolera erros de digitação ("frnago", "brocolis"). */
+function lev(a: string, b: string) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); // letras trocadas
+  }
+  return d[a.length][b.length];
+}
+/** Procura o alimento mais parecido quando não há correspondência exata (só nomes com 5+ letras). */
+function fuzzyFind<T extends { a: string }>(index: T[], text: string): T | undefined {
+  const words = text.split(' ').filter((w) => !/^(de|do|da|com|e|\d.*)$/.test(w));
+  let best: { e: T; d: number } | undefined;
+  for (const e of index) {
+    if (e.a.length < 5) continue;
+    const n = e.a.split(' ').length;
+    for (let i = 0; i + n <= words.length; i++) {
+      const cand = words.slice(i, i + n).join(' ');
+      const d = lev(cand, e.a);
+      const tol = e.a.length >= 9 ? 2 : 1;
+      if (d <= tol && (!best || d < best.d || (d === best.d && e.a.length > best.e.a.length))) best = { e, d };
+    }
+  }
+  return best?.e;
+}
 const fmtQty = (q: number) => (q === 0.5 ? 'meia' : String(+q.toFixed(2)).replace('.', ','));
 
 export interface ParsedItem extends FoodItem { matched: boolean; raw: string; confidence: 'alta' | 'média' | 'baixa' }
@@ -136,9 +182,16 @@ export function parseMealText(text: string, foods: Food[]): ParsedItem[] {
     .replace(/[.;!?](?!\d)/g, ',')
     .replace(/\b(hoje|ontem)\b/g, '')
     .replace(/\b(almocei|jantei|comi|tomei|bebi|lanchei|no almoco|no jantar|no cafe da manha|no lanche)\b/g, ',');
-  const chunks = cleaned.split(/,|\s\+\s|\se\s(?!meio|meia)|\scom\s|\smais\s/).map((s) => s.trim()).filter(Boolean);
   // aliases ordenados do mais longo para o mais curto (ex.: "arroz integral" antes de "arroz")
   const index = foods.flatMap((f) => [f.name, ...(f.aliases ?? [])].map((a) => ({ a: norm(a), f }))).sort((x, y) => y.a.length - x.a.length);
+  // nomes com "com"/"e" ("café com leite", "bolacha de água e sal") não podem ser quebrados em dois itens
+  let protectedText = cleaned;
+  for (const { a } of index) {
+    if (!/\s(com|e)\s/.test(a)) continue;
+    const re = new RegExp(a.split(' ').map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (w.length > 3 ? '(?:s|es)?' : '')).join('\\s'), 'g');
+    protectedText = protectedText.replace(re, (m) => m.replace(/\s(com|e)\s/g, '~$1~'));
+  }
+  const chunks = protectedText.split(/,|\s\+\s|\se\s(?!meio|meia)|\scom\s|\smais\s/).map((s) => s.replace(/~/g, ' ').trim()).filter(Boolean);
   const out: ParsedItem[] = [];
   for (let chunk of chunks) {
     while (STOP.test(chunk)) chunk = chunk.replace(STOP, '');
@@ -159,7 +212,7 @@ export function parseMealText(text: string, foods: Food[]): ParsedItem[] {
     const foodText = unit ? (chunk.slice(0, qm!.index ?? 0) + ' ' + rest.slice(unitText.length)).trim() : chunk;
     const has = (t: string, a: string) => new RegExp(`(^|\\s)${a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`).test(t);
     const sing = singular(foodText);
-    const hit = index.find(({ a }) => has(foodText, a) || has(sing, a) || has(sing, singular(a))) ?? index.find(({ a }) => has(chunk, a));
+    const hit = index.find(({ a }) => has(foodText, a) || has(sing, a) || has(sing, singular(a))) ?? index.find(({ a }) => has(chunk, a)) ?? fuzzyFind(index, sing);
     const sizeWord = Object.keys(SIZE).find((k) => new RegExp(`(^|\\s)${k}(\\s|$)`).test(chunk));
     const sizeK = sizeWord ? SIZE[sizeWord] : 1;
     if (!hit) {
@@ -186,7 +239,8 @@ export function parseMealText(text: string, foods: Food[]): ParsedItem[] {
       grams = qty * (f.unitGrams ?? 100) * sizeK; confidence = 'média';
       note = `${fmtQty(qty)} ${plural(unit?.label || f.unitName || 'porção', qty)}${sizeWord ? ' ' + sizeWord : ''} ≈ ${Math.round(grams)} g (estimativa)`;
     } else {
-      grams = (f.unitGrams && f.unitGrams >= 40 ? f.unitGrams : 100) * sizeK; confidence = 'baixa';
+      const spoonUnit = /colher/.test(f.unitName ?? '');
+      grams = (spoonUnit && f.unitGrams ? f.unitGrams * 2 : f.unitGrams && f.unitGrams >= 40 ? f.unitGrams : 100) * sizeK; confidence = 'baixa';
       note = 'Quantidade não informada — porção padrão estimada';
     }
     out.push({ ...itemFromFood(f, grams, true, note), matched: true, raw: chunk, confidence });

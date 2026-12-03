@@ -104,6 +104,17 @@ describe('nutrição', () => {
     expect(u.kind === 'meal' && u.unknown).toEqual(['jaca']);
     expect(guessMealName('2 ovos', '07:10')).toBe('Café da manhã');
   });
+  it('reconhece alimentos do dia a dia, nomes compostos e erros de digitação', () => {
+    const names = (t: string) => parseMealText(t, foods).map((i) => i.name);
+    expect(names('comi uma coxinha de frango')).toEqual(['Coxinha de frango']);
+    expect(names('2 coxinhas e uma coca')).toEqual(['Coxinha de frango', 'Refrigerante']);
+    expect(names('um café com leite e 2 pães de queijo')).toEqual(['Café com leite', 'Pão de queijo']);
+    expect(names('3 bolachas de água e sal')).toEqual(['Biscoito cream cracker']);
+    expect(names('150g de frnago')).toEqual(['Peito de frango grelhado']);
+    expect(names('x-salada e batata frita')).toEqual(['Hambúrguer (sanduíche)', 'Batata frita']);
+    expect(parseMealText('2 fatias de pizza', foods)[0].grams).toBe(220);
+    expect(parseMealText('granola', foods)[0].grams).toBe(24);
+  });
   it('lê valores de rótulo', () => {
     const r = parseNutritionLabel('INFORMAÇÃO NUTRICIONAL Porção de 30 g Valor energético 120 kcal Carboidratos 3,5 g Proteínas 22 g Gorduras totais 1,8 g');
     expect(r).toEqual({ portionG: 30, kcal: 120, carbs: 3.5, protein: 22, fat: 1.8 });
