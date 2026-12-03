@@ -4,19 +4,21 @@ export interface FoodSeed {
   name: string; aliases: string[]; kcal: number; p: number; c: number; f: number;
   unitName?: string; unitGrams?: number; tags?: string[];
 }
+/** Versão da base: ao aumentar, alimentos novos (por nome) são adicionados a bancos já existentes. */
+export const FOOD_SEED_VERSION = 2;
 export const FOOD_SEED: FoodSeed[] = [
   { name: 'Arroz branco cozido', aliases: ['arroz'], kcal: 128, p: 2.5, c: 28.1, f: 0.2, unitName: 'colher de servir', unitGrams: 45 },
   { name: 'Arroz integral cozido', aliases: ['arroz integral'], kcal: 124, p: 2.6, c: 25.8, f: 1.0, unitName: 'colher de servir', unitGrams: 45 },
-  { name: 'Feijão carioca cozido', aliases: ['feijao', 'feijão'], kcal: 76, p: 4.8, c: 13.6, f: 0.5, unitName: 'concha', unitGrams: 100, tags: ['feijão'] },
+  { name: 'Feijão carioca cozido', aliases: ['feijao', 'feijão', 'feijao carioca'], kcal: 76, p: 4.8, c: 13.6, f: 0.5, unitName: 'concha', unitGrams: 100, tags: ['feijão'] },
   { name: 'Peito de frango grelhado', aliases: ['frango', 'peito de frango', 'file de frango'], kcal: 159, p: 32, c: 0, f: 2.5, unitName: 'pedaço', unitGrams: 80 },
   { name: 'Coxa de frango assada', aliases: ['coxa', 'sobrecoxa'], kcal: 215, p: 28, c: 0, f: 11, unitName: 'unidade', unitGrams: 90 },
-  { name: 'Carne bovina magra grelhada (patinho)', aliases: ['carne', 'patinho', 'bife', 'carne moida', 'carne moída'], kcal: 219, p: 35.9, c: 0, f: 7.3, unitName: 'bife', unitGrams: 100 },
+  { name: 'Carne bovina magra grelhada (patinho)', aliases: ['carne', 'patinho', 'bife'], kcal: 219, p: 35.9, c: 0, f: 7.3, unitName: 'bife', unitGrams: 100 },
   { name: 'Alcatra grelhada', aliases: ['alcatra'], kcal: 241, p: 31.9, c: 0, f: 11.6, unitName: 'bife', unitGrams: 100 },
   { name: 'Carne de porco (lombo) assada', aliases: ['porco', 'lombo'], kcal: 210, p: 35.7, c: 0, f: 6.4, unitName: 'fatia', unitGrams: 80 },
   { name: 'Peixe grelhado (tilápia)', aliases: ['peixe', 'tilapia', 'tilápia'], kcal: 128, p: 26.2, c: 0, f: 2.7, unitName: 'filé', unitGrams: 120 },
   { name: 'Salmão grelhado', aliases: ['salmao', 'salmão'], kcal: 208, p: 22, c: 0, f: 13, unitName: 'filé', unitGrams: 120 },
   { name: 'Atum em água (lata)', aliases: ['atum'], kcal: 116, p: 26, c: 0, f: 1, unitName: 'lata', unitGrams: 120 },
-  { name: 'Ovo inteiro', aliases: ['ovo', 'ovos'], kcal: 143, p: 13, c: 0.7, f: 9.5, unitName: 'unidade', unitGrams: 50 },
+  { name: 'Ovo inteiro', aliases: ['ovo', 'ovos', 'ovo cozido', 'ovos cozidos'], kcal: 143, p: 13, c: 0.7, f: 9.5, unitName: 'unidade', unitGrams: 50 },
   { name: 'Clara de ovo', aliases: ['clara', 'claras'], kcal: 52, p: 10.9, c: 0.7, f: 0.2, unitName: 'unidade', unitGrams: 33 },
   { name: 'Cuscuz de milho cozido', aliases: ['cuscuz'], kcal: 113, p: 2.2, c: 25.3, f: 0.7, unitName: 'fatia', unitGrams: 100 },
   { name: 'Goma de tapioca', aliases: ['tapioca', 'goma'], kcal: 240, p: 0, c: 60, f: 0, unitName: 'tapioca média', unitGrams: 60 },
@@ -66,4 +68,20 @@ export const FOOD_SEED: FoodSeed[] = [
   { name: 'Tofu', aliases: ['tofu'], kcal: 76, p: 8, c: 1.9, f: 4.8, unitName: 'fatia', unitGrams: 50 },
   { name: 'Farofa', aliases: ['farofa'], kcal: 406, p: 2.1, c: 80, f: 9.1, unitName: 'colher de sopa', unitGrams: 15 },
   { name: 'Chocolate amargo 70%', aliases: ['chocolate'], kcal: 580, p: 7.8, c: 46, f: 42, unitName: 'quadrado', unitGrams: 5 },
+  // adicionados junto com o assistente de calorias (chat) — ver addNewSeedFoods()
+  { name: 'Feijão preto cozido', aliases: ['feijao preto'], kcal: 77, p: 4.5, c: 14, f: 0.5, unitName: 'concha', unitGrams: 100, tags: ['feijão'] },
+  { name: 'Frango desfiado', aliases: ['frango desfiado'], kcal: 163, p: 31.5, c: 0, f: 3.2, unitName: 'colher de sopa', unitGrams: 20 },
+  { name: 'Carne moída refogada', aliases: ['carne moida', 'carne moída', 'patinho moido'], kcal: 212, p: 26.7, c: 0, f: 10.9, unitName: 'colher de sopa', unitGrams: 20 },
+  { name: 'Purê de batata', aliases: ['pure', 'purê', 'pure de batata'], kcal: 89, p: 1.8, c: 14, f: 3, unitName: 'colher de sopa', unitGrams: 30 },
+  { name: 'Farinha de mandioca', aliases: ['farinha', 'farinha de mandioca'], kcal: 365, p: 1.2, c: 89.2, f: 0.3, unitName: 'colher de sopa', unitGrams: 16 },
+  { name: 'Ovo mexido', aliases: ['ovo mexido', 'ovos mexidos'], kcal: 166, p: 11, c: 1.5, f: 13, unitName: 'ovo', unitGrams: 55 },
+  { name: 'Leite em pó', aliases: ['leite em po', 'leite em pó'], kcal: 497, p: 25.4, c: 39.2, f: 26.9, unitName: 'colher de sopa', unitGrams: 16, tags: ['leite', 'lactose'] },
+  { name: 'Leite desnatado', aliases: ['leite desnatado'], kcal: 35, p: 3.4, c: 4.9, f: 0.1, unitName: 'copo', unitGrams: 200, tags: ['leite', 'lactose'] },
+  { name: 'Requeijão light', aliases: ['requeijao', 'requeijão'], kcal: 185, p: 11, c: 3, f: 14, unitName: 'colher de sopa', unitGrams: 30, tags: ['leite', 'lactose'] },
+  { name: 'Creme de ricota', aliases: ['ricota', 'creme de ricota'], kcal: 140, p: 8, c: 4, f: 10, unitName: 'colher de sopa', unitGrams: 30, tags: ['leite'] },
+  { name: 'Queijo cottage', aliases: ['cottage'], kcal: 98, p: 11, c: 3.4, f: 4.3, unitName: 'colher de sopa', unitGrams: 25, tags: ['leite', 'lactose'] },
+  { name: 'Manteiga', aliases: ['manteiga'], kcal: 726, p: 0.4, c: 0, f: 82.4, unitName: 'colher de chá', unitGrams: 5, tags: ['leite'] },
+  { name: 'Chia', aliases: ['chia', 'semente de chia'], kcal: 486, p: 16.5, c: 42, f: 30.7, unitName: 'colher de sopa', unitGrams: 10 },
+  { name: 'Pão de queijo', aliases: ['pao de queijo', 'pão de queijo'], kcal: 363, p: 5.1, c: 34.2, f: 24.6, unitName: 'unidade', unitGrams: 30, tags: ['leite'] },
+  { name: 'Quinoa cozida', aliases: ['quinoa', 'quinua'], kcal: 120, p: 4.4, c: 21.3, f: 1.9, unitName: 'colher de sopa', unitGrams: 20 },
 ];

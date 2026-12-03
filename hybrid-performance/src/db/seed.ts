@@ -1,6 +1,6 @@
 import { db, uid, getMeta, setMeta } from './db';
 import type * as T from './types';
-import { FOOD_SEED } from './foods';
+import { FOOD_SEED, FOOD_SEED_VERSION } from './foods';
 import { iso } from '../lib/date';
 
 const stamp = () => ({ createdAt: Date.now(), updatedAt: Date.now(), sync: 0 as const });
@@ -121,6 +121,19 @@ export async function seedIfEmpty() {
 
     await db.foods.bulkPut(FOOD_SEED.map((f) => ({ id: uid(), ...stamp(), ...f })));
     await setMeta('seeded', true);
+    await setMeta('foodSeedVersion', FOOD_SEED_VERSION);
     await setMeta('seededAt', iso());
   });
+}
+
+/** Adiciona à base local os alimentos novos de FOOD_SEED (por nome), uma vez por versão. Não recria alimentos que o usuário já tem. */
+export async function addNewSeedFoods() {
+  const v = await getMeta<number>('foodSeedVersion', 1);
+  if (v >= FOOD_SEED_VERSION) return 0;
+  const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const have = new Set((await db.foods.toArray()).map((f) => norm(f.name)));
+  const missing = FOOD_SEED.filter((f) => !have.has(norm(f.name)));
+  if (missing.length) await db.foods.bulkPut(missing.map((f) => ({ id: uid(), ...stamp(), ...f })));
+  await setMeta('foodSeedVersion', FOOD_SEED_VERSION);
+  return missing.length;
 }

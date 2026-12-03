@@ -3,6 +3,7 @@ import { plannedForDate, dayStatus, doneForDate } from '../lib/plan';
 import { parseDuration, fmtPace, weekStart, addDays } from '../lib/date';
 import { paceOf, raceRecords } from '../lib/sports';
 import { parseMealText, parseNutritionLabel } from '../lib/nutrition';
+import { answer, guessMealName } from '../lib/diet-chat';
 import { computeReadiness } from '../lib/readiness';
 import { parseGPX, parseTCX, parseCSV, parseActivityText, parseFIT } from '../lib/importers';
 import { FOOD_SEED } from '../db/foods';
@@ -70,9 +71,38 @@ describe('nutrição', () => {
     expect(items.every((i) => i.estimated)).toBe(true);
   });
   it('sinaliza alimentos desconhecidos sem inventar valores', () => {
-    const items = parseMealText('comi 100 g de quinoa', foods);
+    const items = parseMealText('comi 100 g de jaca', foods);
     expect(items[0].matched).toBe(false);
     expect(items[0].kcal).toBe(0);
+  });
+  it('converte colheres em gramas conforme o alimento', () => {
+    const items = parseMealText('comi 3 colheres de arroz e 100g de frango', foods);
+    expect(items.map((i) => [i.name, i.grams])).toEqual([['Arroz branco cozido', 75], ['Peito de frango grelhado', 100]]);
+    expect(items[0].kcal).toBe(96);
+    expect(items[1].confidence).toBe('alta');
+  });
+  it('entende colher de sopa/chá, rasa/cheia, frações e números por extenso', () => {
+    const g = (t: string) => parseMealText(t, foods).map((i) => i.grams);
+    expect(g('2 colheres de sopa de pasta de amendoim')).toEqual([30]);
+    expect(g('meia colher de chá de açúcar')).toEqual([3]);
+    expect(g('duas colheres rasas de aveia')).toEqual([20]);
+    expect(g('4 colheres de sopa cheias de arroz')).toEqual([100]);
+    expect(g('1,5 colher de azeite')).toEqual([12]);
+    expect(g('2 colheres de servir de arroz')).toEqual([90]);
+    expect(g('1/2 xícara de quinoa')).toEqual([80]);
+    expect(parseMealText('2 pães de queijo', foods)[0].name).toBe('Pão de queijo');
+  });
+  it('assistente de calorias responde refeição, resumo e ajuda', () => {
+    const r = answer('Almocei 3 colheres de arroz e 100 g de frango', foods, '12:30');
+    expect(r.kind).toBe('meal');
+    if (r.kind === 'meal') { expect(r.total.kcal).toBe(255); expect(r.mealName).toBe('Almoço'); expect(r.unknown).toEqual([]); }
+    const q = answer('quantas calorias tem 2 ovos?', foods, '08:00');
+    expect(q.kind === 'meal' && q.items.map((i) => i.grams)).toEqual([100]);
+    expect(answer('quanto falta hoje?', foods, '10:00').kind).toBe('summary');
+    expect(answer('oi', foods, '10:00').kind).toBe('help');
+    const u = answer('comi 100 g de jaca', foods, '16:00');
+    expect(u.kind === 'meal' && u.unknown).toEqual(['jaca']);
+    expect(guessMealName('2 ovos', '07:10')).toBe('Café da manhã');
   });
   it('lê valores de rótulo', () => {
     const r = parseNutritionLabel('INFORMAÇÃO NUTRICIONAL Porção de 30 g Valor energético 120 kcal Carboidratos 3,5 g Proteínas 22 g Gorduras totais 1,8 g');

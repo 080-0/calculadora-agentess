@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { HybridDB, _setDb, db, save, remove } from '../db/db';
-import { seedIfEmpty } from '../db/seed';
+import { seedIfEmpty, addNewSeedFoods } from '../db/seed';
+import { FOOD_SEED } from '../db/foods';
+import { setMeta } from '../db/db';
 import { exportAll, importAll, wipeAll } from '../lib/backup';
 import type { Activity, Workout } from '../db/types';
 
@@ -24,6 +26,15 @@ describe('banco local', () => {
   it('seed é idempotente', async () => {
     await seedIfEmpty();
     expect(await db.templates.count()).toBe(4);
+  });
+  it('adiciona alimentos novos da base a bancos antigos sem duplicar', async () => {
+    expect(await addNewSeedFoods()).toBe(0);
+    const pq = await db.foods.where('name').equals('Pão de queijo').first();
+    await db.foods.delete(pq!.id);
+    await setMeta('foodSeedVersion', 1);
+    expect(await addNewSeedFoods()).toBe(1);
+    expect(await db.foods.count()).toBe(FOOD_SEED.length);
+    expect(await addNewSeedFoods()).toBe(0);
   });
   it('save mantém createdAt, atualiza updatedAt e marca sync pendente', async () => {
     const a = await save<Activity>('activities', { date: '2026-12-01', sport: 'run', subtype: 'Rodagem', durationSec: 1500, distanceKm: 5, avgHr: null, maxHr: null, calories: null, elevationM: null, cadence: null, rpe: null });
