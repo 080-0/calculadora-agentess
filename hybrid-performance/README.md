@@ -81,7 +81,9 @@ O build é estático (`dist/`). Qualquer hospedagem HTTPS funciona:
 - **Vercel**: “New Project” → importe o repositório → *Root Directory* `hybrid-performance` → Framework *Vite* → Deploy.
 - **Netlify**: *Base directory* `hybrid-performance`, *Build command* `npm run build`, *Publish directory* `hybrid-performance/dist`.
 - **Cloudflare Pages**: mesmas configurações (build `npm run build`, saída `dist`, raiz `hybrid-performance`).
-- **GitHub Pages**: publique o conteúdo de `dist/` (o app usa caminhos relativos, funciona em subpasta).
+- **GitHub Pages (já configurado)**: o workflow `.github/workflows/deploy-hybrid-performance.yml` testa, gera e publica o app
+  a cada alteração no `main`. Só é preciso, uma única vez, ir em *Settings › Pages › Build and deployment › Source* e escolher
+  **GitHub Actions**. Endereço: `https://080-0.github.io/calculadora-agentess/`.
 
 Variáveis opcionais (somente se quiser nuvem pré-configurada): `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`
 (veja `.env.example`). A chave *anon* é pública por design; **nunca** use a `service_role` no frontend.
