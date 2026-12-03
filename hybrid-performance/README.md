@@ -47,7 +47,8 @@ hybrid-performance/
    │  ├─ sports.ts            # pace, velocidade, calorias estimadas, recordes 5k/10k/21k
    │  ├─ importers.ts         # GPX, TCX, FIT (leitor próprio), CSV e texto de prints (OCR)
    │  ├─ ocr.ts               # Tesseract.js (OCR no próprio aparelho)
-   │  ├─ nutrition.ts         # interpretação de linguagem natural, leitura de rótulos, somatórios
+   │  ├─ nutrition.ts         # interpretação de linguagem natural (colheres por alimento), leitura de rótulos, somatórios
+   │  ├─ diet-chat.ts         # respostas do assistente de calorias (refeição, saldo do dia, ajuda)
    │  ├─ readiness.ts         # prontidão/recuperação a partir do check-in
    │  ├─ report.ts            # relatório semanal inteligente
    │  ├─ achievements.ts      # conquistas
@@ -68,7 +69,7 @@ hybrid-performance/
 | Progressão | dupla progressão com RIR/falha, sugestão de aumento/manutenção/redução **sem alterar a carga automaticamente**, estagnação, recordes, volume = Σ carga × reps; modo rápido não inventa séries |
 | Corrida | formulário completo, tipos de treino, pace/velocidade automáticos, importação (print, GPX, FIT, TCX, CSV) com tela de revisão, km semanal/mensal, pace em distâncias comparáveis, FC, recordes 5k/10k/21k comprovados, tênis com km automática e alerta de limite, géis/hidratação em longões |
 | Bike/Cardio, HYROX, CrossFit, Outros | registros específicos, estações HYROX com histórico e evolução de simulados, WOD/AMRAP/EMOM/For Time com RX/Scaled e PRs, modalidades personalizadas |
-| Nutrição | plano do PDF/briefing, metas por dia da semana, planejado × consumido, “comi como planejado”/“comi diferente”, substituir e alterar quantidades, refeições extras, busca na base, linguagem natural, rótulo por foto (OCR), código de barras (Open Food Facts), água, alertas de proteína |
+| Nutrição | plano do PDF/briefing, metas por dia da semana, planejado × consumido, “comi como planejado”/“comi diferente”, substituir e alterar quantidades, refeições extras, busca na base, linguagem natural, **assistente de calorias em chat** (texto ou voz: “3 colheres de arroz e 100 g de frango” → calorias e macros, com peso da colher por alimento, rasa/cheia, frações; registra a refeição com um toque), rótulo por foto (OCR), código de barras (Open Food Facts), água, alertas de proteína |
 | Saúde intestinal | escalas 0–10, Bristol, evacuações, alimentos monitorados (sugeridos a partir das refeições), sono, estresse, gráficos e associações apresentadas como hipóteses |
 | Jejum | opcional (desativado por padrão), 12:12, 14:10, 16:8, personalizado, cronômetro, histórico, janela alimentar |
 | Evolução | filtros 7d/30d/90d/6m/1a/tudo/personalizado; corpo (peso, medidas, abdômen manhã × noite, fotos com comparação), musculação (por exercício, 1RM estimado, volume, frequência, séries por grupo, A×B×C×D), corrida, nutrição (médias, aderência, hidratação), geral (conclusão do plano, dias ativos, frequência por modalidade, mapa anual estilo GitHub, conquistas), relatório semanal |

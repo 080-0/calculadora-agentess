@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Check, Pencil, Plus, Droplets, Undo2, Trash2
 import { useApp } from '../../app-context';
 import { Card, Button, IconButton, Bar, Ring, SectionTitle, Badge, cx } from '../../components/ui';
 import { MealLogEditor } from './MealEditor';
+import { DietChat } from './DietChat';
 import { save, remove } from '../../db/db';
 import type { MealLog, WaterLog } from '../../db/types';
 import { sumItems, sumLogs } from '../../lib/nutrition';
@@ -63,6 +64,8 @@ export default function Diet() {
         </div>
         <div className="text-[11px] text-mute mt-1 flex gap-1"><Info size={12} className="shrink-0 mt-0.5" />Metas são estimativas iniciais e podem ser ajustadas em Perfil. Valores dos alimentos são aproximados.</div>
       </Card>
+
+      <DietChat date={date} onReview={setEdit} />
 
       {(doubleDay || longRun) && (
         <Card className="!bg-card2 text-sm">
