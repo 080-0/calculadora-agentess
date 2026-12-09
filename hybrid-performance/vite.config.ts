@@ -3,8 +3,12 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// identificação da versão exibida em Perfil › App (data/hora de Brasília + commit)
+const BUILD = `${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })}${process.env.GITHUB_SHA ? ' · ' + process.env.GITHUB_SHA.slice(0, 7) : ''}`;
+
 export default defineConfig({
   base: './',
+  define: { __APP_BUILD__: JSON.stringify(BUILD) },
   plugins: [
     react(),
     tailwindcss(),
