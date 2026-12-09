@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Home as HomeIcon, Dumbbell, Apple, TrendingUp, User, CalendarDays } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { warmExerciseImages } from './lib/exercise-library';
 import { AppCtx, type AppApi, type Tab } from './app-context';
 import { useData } from './lib/data';
 import { db, save, remove } from './db/db';
@@ -42,6 +43,14 @@ export default function App() {
   useRegisterSW({ onOfflineReady: () => toast('App pronto para uso offline', 'info') });
   useEffect(() => { void initSync(); }, []);
   useEffect(() => { if (data) document.documentElement.dataset.theme = data.profile.theme; }, [data?.profile.theme]);
+  // imagens ampliadas dos exercícios dos treinos ativos → cache offline (uma vez por exercício)
+  const tplExKey = data ? data.templates.filter((t) => !t.archived).flatMap((t) => t.items.map((i) => i.exerciseId)).join() + '|' + data.exercises.map((e) => e.libraryId ?? '').join() : '';
+  useEffect(() => {
+    if (!data) return;
+    const ids = new Set(data.templates.filter((t) => !t.archived).flatMap((t) => t.items.map((i) => i.exerciseId)));
+    const t = setTimeout(() => warmExerciseImages(data.exercises.filter((e) => ids.has(e.id))), 4000);
+    return () => clearTimeout(t);
+  }, [tplExKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setTab = useCallback((t: Tab, s?: string) => {
     setTabState(t); setSub(s); sessionStorage.setItem('tab', t); s ? sessionStorage.setItem('sub', s) : sessionStorage.removeItem('sub');

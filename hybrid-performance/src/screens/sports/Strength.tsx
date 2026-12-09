@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Play, Plus, Pencil, ArrowUp, ArrowDown, X, History, Dumbbell, Trash2, Archive } from 'lucide-react';
+import { Play, Plus, Pencil, ArrowUp, ArrowDown, X, History, Dumbbell, Trash2, Archive, CheckCircle2, Circle } from 'lucide-react';
 import { useApp } from '../../app-context';
 import { Card, Button, IconButton, SectionTitle, Sheet, Field, Input, NumInput, Toggle, Empty, cx, Badge } from '../../components/ui';
 import { save, remove } from '../../db/db';
@@ -9,6 +9,7 @@ import { adaptationActive } from '../../lib/workout-builder';
 import { fmtDate, fmtDuration, fmtNum, today, addDays } from '../../lib/date';
 import { ExercisePicker, ExerciseEditor } from './ExerciseEditor';
 import ExerciseHistory from './ExerciseHistory';
+import { ExerciseThumb, ExerciseViewer } from '../../components/exercise-visual';
 import { toast } from '../../components/toast';
 
 export default function Strength() {
@@ -20,8 +21,12 @@ export default function Strength() {
   const [editing, setEditing] = useState<Template | 'new' | null>(null);
   const [hist, setHist] = useState<{ id: string; name: string } | null>(null);
   const [editEx, setEditEx] = useState<string | null>(null);
+  const [view, setView] = useState<{ id: string; name: string; group: string } | null>(null);
   const adapt = adaptationActive(d.profile, today());
   const recent = d.workouts.filter((w) => w.status === 'done').sort((a, b) => b.date.localeCompare(a.date) || b.startedAt - a.startedAt);
+
+  // treino de hoje com este modelo (em andamento tem prioridade) → check de conclusão
+  const todayW = tpl ? d.workouts.filter((w) => w.templateId === tpl.id && w.date === today()).sort((a, b) => Number(b.status === 'in_progress') - Number(a.status === 'in_progress') || b.startedAt - a.startedAt)[0] : undefined;
 
   const choose = (id: string) => { setSel(id); sessionStorage.setItem('tpl', id); };
 
@@ -49,6 +54,7 @@ export default function Strength() {
             <Button variant="primary" size="lg" className="mt-3" icon={<Play size={18} fill="currentColor" />} onClick={() => app.startWorkout(tpl.id)}>Iniciar treino {tpl.code}</Button>
           </Card>
 
+          {todayW && <div className="px-1 text-sm text-mute tabular">{todayW.exercises.filter((e) => e.done).length} de {todayW.exercises.length} exercícios concluídos{todayW.status === 'in_progress' ? ' · treino em andamento' : ' hoje'}</div>}
           <div className="space-y-2">
             {tpl.items.map((it, i) => {
               const ex = d.exercises.find((e) => e.id === it.exerciseId);
@@ -56,20 +62,21 @@ export default function Strength() {
               const h = exerciseHistory(d.workouts, ex.id);
               const rec = exerciseRecords(h);
               const last = h[0];
+              const sets = adapt ? Math.min(2, it.sets) : it.sets;
+              const done = !!todayW?.exercises.find((e) => e.exerciseId === ex.id)?.done;
               return (
-                <Card key={it.exerciseId + i} className="!p-3">
+                <Card key={it.exerciseId + i} className="!p-3" onClick={() => setView({ id: ex.id, name: ex.name, group: ex.muscleGroup })}>
                   <div className="flex items-center gap-3">
-                    {ex.image ? <img src={ex.image} alt="" className="h-12 w-12 rounded-xl object-cover" /> : <div className="h-12 w-12 rounded-xl bg-card2 grid place-items-center text-mute text-sm font-bold">{i + 1}</div>}
+                    <ExerciseThumb ex={ex} name={ex.name} group={ex.muscleGroup} onClick={() => setView({ id: ex.id, name: ex.name, group: ex.muscleGroup })} />
                     <div className="flex-1 min-w-0">
-                      <div className="font-semibold truncate">{ex.name}</div>
-                      <div className="text-xs text-mute truncate">{ex.muscleGroup} · {adapt ? Math.min(2, it.sets) : it.sets}×{it.repMin}–{it.repMax} · {it.restSec ?? ex.restSec}s</div>
-                      <div className="text-xs tabular mt-0.5">
-                        {last ? <>Último: {last.stats.topLoad ?? '—'} kg × {last.stats.repsAtTop ?? '—'}</> : <span className="text-mute">Sem registros</span>}
-                        {rec.maxLoad != null && <span className="text-mute"> · Máx {rec.maxLoad} kg</span>}
+                      <div className="font-semibold leading-snug line-clamp-2">{ex.name}</div>
+                      <div className="text-xs text-mute truncate tabular">{ex.muscleGroup} · {sets} × {it.repMin === it.repMax ? it.repMin : `${it.repMin}–${it.repMax}`} · {it.restSec ?? ex.restSec}s</div>
+                      <div className="text-sm tabular mt-0.5 truncate">
+                        {last?.stats.topLoad != null ? <span className="font-semibold text-accent">Última carga: {fmtNum(last.stats.topLoad, 1)} kg{last.stats.repsAtTop != null ? ` × ${last.stats.repsAtTop}` : ''}</span> : <span className="text-mute">Sem registros</span>}
+                        {rec.maxLoad != null && rec.maxLoad !== last?.stats.topLoad && <span className="text-xs text-mute"> · Máx {rec.maxLoad} kg</span>}
                       </div>
                     </div>
-                    <IconButton label="Histórico" onClick={() => setHist({ id: ex.id, name: ex.name })}><History size={16} /></IconButton>
-                    <IconButton label="Editar exercício" onClick={() => setEditEx(ex.id)}><Pencil size={16} /></IconButton>
+                    {done ? <CheckCircle2 size={26} className="shrink-0 text-accent" aria-label="Concluído" /> : <Circle size={26} className="shrink-0 text-line" aria-label="Pendente" />}
                   </div>
                 </Card>
               );
@@ -107,6 +114,7 @@ export default function Strength() {
 
       {editing && <TemplateEditor tpl={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={(id) => choose(id)} />}
       {hist && <ExerciseHistory exerciseId={hist.id} name={hist.name} onClose={() => setHist(null)} />}
+      {view && <ExerciseViewer exerciseId={view.id} name={view.name} group={view.group} onClose={() => setView(null)} onHistory={() => setHist({ id: view.id, name: view.name })} onEdit={() => setEditEx(view.id)} />}
       {editEx && <ExerciseEditor exercise={d.exercises.find((e) => e.id === editEx) ?? null} onClose={() => setEditEx(null)} />}
     </div>
   );
@@ -138,7 +146,8 @@ function TemplateEditor({ tpl, onClose, onSaved }: { tpl: Template | null; onClo
           const ex = data.exercises.find((e) => e.id === it.exerciseId);
           return (
             <div key={it.exerciseId + i} className="rounded-2xl bg-card p-3">
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-2">
+                <ExerciseThumb ex={ex} name={ex?.name ?? ''} group={ex?.muscleGroup} size={40} className="!rounded-xl" />
                 <div className="flex-1 font-medium text-sm truncate">{i + 1}. {ex?.name ?? 'Exercício removido'}</div>
                 <IconButton label="Subir" onClick={() => move(i, -1)}><ArrowUp size={14} /></IconButton>
                 <IconButton label="Descer" onClick={() => move(i, 1)}><ArrowDown size={14} /></IconButton>

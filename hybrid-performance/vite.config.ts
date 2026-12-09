@@ -29,7 +29,16 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // miniaturas dos exercícios (~1,2 MB) ficam no pré-cache: aparecem offline desde a 1ª abertura
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'exercises/*-t.webp'],
+        runtimeCaching: [
+          {
+            // imagens ampliadas (posições do movimento): baixadas uma vez e servidas do cache depois
+            urlPattern: ({ url }) => url.pathname.includes('/exercises/') && url.pathname.endsWith('.webp'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'exercise-images', expiration: { maxEntries: 1000, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+          },
+        ],
         navigateFallback: 'index.html',
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
