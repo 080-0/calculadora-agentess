@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Pause, Play, Check, Plus, Minus, History, Pencil, Repeat, ArrowUp, ArrowDown, Trash2, Info, Trophy, TrendingUp, X, Timer, Zap, ListChecks, Flag } from 'lucide-react';
+import { ChevronDown, Pause, CheckCircle2, Circle, Play, Check, Plus, Minus, History, Pencil, Repeat, ArrowUp, ArrowDown, Trash2, Info, Trophy, TrendingUp, X, Timer, Zap, ListChecks, Flag } from 'lucide-react';
 import { db, save, remove } from '../../db/db';
 import type { Workout, WorkoutExercise, SetLog, SetType, Exercise } from '../../db/types';
 import { useApp } from '../../app-context';
@@ -11,6 +11,7 @@ import { computeReadiness } from '../../lib/readiness';
 import { buildExercise } from '../../lib/workout-builder';
 import { beep, unlockAudio } from '../../lib/sound';
 import ExerciseHistory from './ExerciseHistory';
+import { ExerciseThumb, ExerciseViewer } from '../../components/exercise-visual';
 import { ExerciseEditor, ExercisePicker } from './ExerciseEditor';
 import { toast } from '../../components/toast';
 
@@ -230,11 +231,13 @@ function ExerciseCard(p: {
   const app = useApp();
   const [info, setInfo] = useState(false);
   const [cfg, setCfg] = useState(false);
+  const [viewer, setViewer] = useState(false);
   const libEx = app.data.exercises.find((x) => x.id === e.exerciseId);
   const s = exerciseStats(e, p.bodyWeight);
   const setsDoneCount = e.mode === 'quick' ? (e.quick.setsDone ?? 0) : e.sets.filter((x) => x.done && x.type !== 'warmup').length;
   const last = ctx?.last;
   const lastTxt = last ? (last.ex.mode === 'quick' ? `${last.ex.quick.topLoad ?? '—'} kg × ${last.ex.quick.reps ?? '—'}` : last.ex.sets.filter((x) => x.done && x.type !== 'warmup').map((x) => `${x.load ?? 0}×${x.reps ?? 0}`).join(' · ')) : null;
+  const lastLoad = last?.stats.topLoad ?? null;
   const sug = ctx?.sug;
   const sugColor = sug?.action === 'increase' ? 'var(--ok)' : sug?.action === 'reduce' ? 'var(--warn)' : 'var(--future)';
   const loadLabel = e.loadType === 'bodyweight' ? 'kg extra' : e.loadType === 'per_dumbbell' ? 'kg/halter' : 'kg';
@@ -243,14 +246,19 @@ function ExerciseCard(p: {
 
   return (
     <div className={cx('rounded-2xl bg-card overflow-hidden transition', e.done && !p.open && 'opacity-70')}>
-      <button className="w-full flex items-center gap-3 p-4 text-left" onClick={p.onToggle}>
-        <div className={cx('h-9 w-9 rounded-full grid place-items-center font-bold text-sm shrink-0', e.done ? 'bg-accent text-accentfg' : 'bg-card2 text-mute')}>{e.done ? <Check size={18} /> : p.idx + 1}</div>
+      <div role="button" tabIndex={0} className="w-full flex items-center gap-3 p-3 text-left cursor-pointer select-none" onClick={p.onToggle}
+        onKeyDown={(k) => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); p.onToggle(); } }} aria-expanded={p.open}>
+        <ExerciseThumb ex={libEx} name={e.name} group={e.muscleGroup} onClick={() => setViewer(true)} />
         <div className="flex-1 min-w-0">
-          <div className="font-semibold truncate">{e.name}</div>
-          <div className="text-xs text-mute truncate">{e.muscleGroup} · {e.plannedSets}×{e.repMin}–{e.repMax} · {setsDoneCount}/{e.plannedSets} séries</div>
+          <div className="font-semibold leading-snug line-clamp-2">{e.name}</div>
+          <div className="text-xs text-mute truncate tabular">{e.muscleGroup} · {e.plannedSets} × {e.repMin === e.repMax ? e.repMin : `${e.repMin}–${e.repMax}`} · {setsDoneCount}/{e.plannedSets} séries</div>
+          <div className="text-sm tabular mt-0.5 truncate">{lastLoad != null ? <span className="font-semibold text-accent">Última carga: {fmtNum(lastLoad, 1)} kg</span> : <span className="text-mute">Sem registros</span>}</div>
         </div>
-        {p.open ? <ChevronUp size={18} className="text-mute" /> : <ChevronDown size={18} className="text-mute" />}
-      </button>
+        <button type="button" className="h-11 w-11 -mr-1 grid place-items-center shrink-0 rounded-full active:scale-90 transition" aria-label={e.done ? 'Desmarcar exercício concluído' : 'Marcar exercício como concluído'} aria-pressed={e.done}
+          onClick={(ev) => { ev.stopPropagation(); p.onChange((x) => ({ ...x, done: !x.done })); }}>
+          {e.done ? <CheckCircle2 size={28} className="text-accent" /> : <Circle size={28} className="text-line" />}
+        </button>
+      </div>
 
       {p.open && (
         <div className="px-4 pb-4 space-y-3">
@@ -278,7 +286,7 @@ function ExerciseCard(p: {
           </div>
           {info && (
             <div className="rounded-xl bg-card2 p-3 text-sm space-y-2">
-              {libEx?.image && <img src={libEx.image} alt={e.name} className="w-full max-h-48 object-contain rounded-lg" />}
+              <button type="button" className="text-xs font-semibold text-accent" onClick={() => setViewer(true)}>Ver imagem ampliada</button>
               <p>{libEx?.instructions || 'Sem instruções cadastradas.'}</p>
               <p className="text-xs text-mute">Carga: {LOAD_TYPE_LABEL[e.loadType]} · Descanso: {e.restSec}s</p>
             </div>
@@ -348,6 +356,7 @@ function ExerciseCard(p: {
           </Button>
         </div>
       )}
+      {viewer && <ExerciseViewer exerciseId={libEx?.id} name={e.name} group={e.muscleGroup} onClose={() => setViewer(false)} onHistory={p.onHistory} />}
     </div>
   );
 }

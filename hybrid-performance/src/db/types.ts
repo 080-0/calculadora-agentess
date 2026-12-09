@@ -45,6 +45,8 @@ export interface Exercise extends Base {
   restSec: number;
   /** foto/ilustração enviada pelo usuário (dataURL) */
   image?: string | null;
+  /** ilustração da biblioteca universal escolhida manualmente; null = sem imagem da biblioteca; ausente = associação automática pelo nome */
+  libraryId?: string | null;
   notes?: string;
 }
 
