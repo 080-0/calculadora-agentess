@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Home as HomeIcon, Dumbbell, Apple, TrendingUp, User, CalendarDays } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { warmExerciseImages } from './lib/exercise-library';
+import { setRegistration, checkForUpdate } from './lib/app-update';
 import { AppCtx, type AppApi, type Tab } from './app-context';
 import { useData } from './lib/data';
 import { db, save, remove } from './db/db';
@@ -40,7 +41,16 @@ export default function App() {
   const [activity, setActivity] = useState<{ sport: SportKind; date?: string; id?: string; subtype?: string } | null>(null);
   const [checkin, setCheckin] = useState<string | null>(null);
 
-  useRegisterSW({ onOfflineReady: () => toast('App pronto para uso offline', 'info') });
+  useRegisterSW({
+    onOfflineReady: () => toast('App pronto para uso offline', 'info'),
+    // no iPhone o app instalado fica suspenso em segundo plano: verifica versão nova ao voltar e a cada 30 min
+    onRegisteredSW: (_url, r) => {
+      setRegistration(r);
+      void checkForUpdate();
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void checkForUpdate(); });
+      setInterval(() => void checkForUpdate(), 30 * 60 * 1000);
+    },
+  });
   useEffect(() => { void initSync(); }, []);
   useEffect(() => { if (data) document.documentElement.dataset.theme = data.profile.theme; }, [data?.profile.theme]);
   // imagens ampliadas dos exercícios dos treinos ativos → cache offline (uma vez por exercício)

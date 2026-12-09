@@ -11,6 +11,7 @@ import { backupNow, importAll, wipeAll, downloadFile, workoutsCSV, activitiesCSV
 import { onSyncState, getConfig, saveConfig, signIn, signUp, signOut, syncNow, getSession, type SyncState } from '../lib/sync';
 import { seedIfEmpty } from '../db/seed';
 import { toast } from '../components/toast';
+import { APP_BUILD, forceUpdate } from '../lib/app-update';
 
 export default function Profile() {
   const { data: d } = useApp();
@@ -86,7 +87,14 @@ export default function Profile() {
         <button className="w-full flex items-center gap-3 py-3 text-left" onClick={() => setIntegrations(true)}><Link2 size={18} className="text-accent" /><span className="flex-1">Integrações (Garmin, Strava, Apple Health…)</span></button>
         <div className="flex items-center gap-3 py-3 text-sm text-mute"><ShieldCheck size={18} /><span className="flex-1">Seus dados ficam no aparelho (IndexedDB). Nada é enviado sem sua configuração.</span></div>
       </Card>
-      <p className="text-center text-[11px] text-mute pb-2">Hybrid Performance v1.0 · {navigator.onLine ? 'online' : 'offline'}</p>
+      <Card className="flex items-center gap-3 !py-3">
+        <RefreshCw size={18} className="text-accent shrink-0" />
+        <div className="flex-1 min-w-0"><div className="text-sm font-medium">Versão instalada</div><div className="text-xs text-mute tabular truncate">{APP_BUILD}</div></div>
+        <Button size="sm" onClick={async () => {
+          try { toast('Buscando a versão mais recente… seus dados são mantidos.', 'info'); await forceUpdate(); } catch (e) { toast((e as Error).message, 'err'); }
+        }}>Atualizar app</Button>
+      </Card>
+      <p className="text-center text-[11px] text-mute pb-2">Hybrid Performance · {navigator.onLine ? 'online' : 'offline'}</p>
 
       {planOpen && <PlanEditor onClose={() => setPlanOpen(false)} />}
       {install && <InstallGuide onClose={() => setInstall(false)} />}
